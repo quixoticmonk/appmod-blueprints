@@ -5,13 +5,13 @@ variable "aws_region" {
 }
 
 variable "tfe_project" {
-  description = "Unique project name for terraform lock file"
+  description = "Unique project name for terraform state"
   type        = string
   default = "eks-accelerator"
 }
 
 variable "grafana_keycloak_idp_url" {
-  description = "Unique project name for terraform lock file"
+  description = "Grafana Keycloak IDP URL for SAML configuration"
   type        = string
   default = "http://modern-engg-xxxxxx.elb.us-west-2.amazonaws.com/keycloak/realms/grafana/protocol/saml/descriptor"
 }

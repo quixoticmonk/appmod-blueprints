@@ -43,19 +43,17 @@ echo "PROD_CLUSTER_NAME = "$TF_VAR_prod_cluster_name
 rm -rf terraform-aws-observability-accelerator/
 git clone https://github.com/aws-observability/terraform-aws-observability-accelerator.git
 
-# bootstrapping TF S3 bucket and DynamoDB locally
+# bootstrapping TF S3 bucket locally
 echo "bootstrapping Terraform"
 terraform -chdir=bootstrap init -reconfigure
 
 export TF_VAR_state_s3_bucket=$(terraform -chdir=bootstrap  output -raw eks-accelerator-bootstrap-state-bucket)
-export TF_VAR_state_ddb_lock_table=$(terraform -chdir=bootstrap output -raw eks-accelerator-bootstrap-ddb-lock-table)
 export TF_VAR_managed_grafana_workspace_id=$(terraform -chdir=bootstrap output -raw amg_workspace_id)
 export TF_VAR_managed_prometheus_workspace_id=$(terraform -chdir=bootstrap output -raw amp_workspace_id)
 
-# Bootstrap EKS Cluster using S3 bucket and DynamoDB
-echo "Following bucket and dynamodb table will be used to store states for dev and PROD Cluster:"
+# Bootstrap EKS Cluster using S3 bucket
+echo "Following bucket will be used to store states for dev and PROD Cluster:"
 echo "S3_BUCKET = "$TF_VAR_state_s3_bucket
-echo "DYNAMO_DB_lOCK_TABLE = "$TF_VAR_state_ddb_lock_table
 
 # Create API key for Managed Grafana and export the key.
 export AMG_API_KEY=$(aws grafana create-workspace-api-key \
@@ -86,7 +84,6 @@ cd ${REPO_ROOT}/platform/infra/terraform/
 terraform -chdir=post-deploy init -reconfigure -backend-config="key=post/argocd-connect-vpc.tfstate" \
 -backend-config="bucket=$TF_VAR_state_s3_bucket" \
 -backend-config="region=$TF_VAR_aws_region" \
--backend-config="dynamodb_table=$TF_VAR_state_ddb_lock_table"
 
 # Apply the infrastructure changes to deploy EKS DEV cluster and install EKS observability Accelerator
 terraform -chdir=post-deploy destroy -var aws_region="${TF_VAR_aws_region}" -auto-approve
@@ -97,7 +94,6 @@ cd ${REPO_ROOT}/platform/infra/terraform/
 terraform -chdir=dev/db init -reconfigure -backend-config="key=dev/db/db-ec2-cluster.tfstate" \
   -backend-config="bucket=$TF_VAR_state_s3_bucket" \
   -backend-config="region=$TF_VAR_aws_region" \
-  -backend-config="dynamodb_table=$TF_VAR_state_ddb_lock_table"
 
 # Destroy the infrastructure changes to deploy DB DEV cluster
 terraform -chdir=dev/db plan -destroy -var aws_region="${TF_VAR_aws_region}" \
@@ -113,7 +109,6 @@ terraform -chdir=dev/db apply "devdbdestroyplan"
 terraform -chdir=dev init -reconfigure -backend-config="key=dev/eks-accelerator-vpc.tfstate" \
 -backend-config="bucket=$TF_VAR_state_s3_bucket" \
 -backend-config="region=$TF_VAR_aws_region" \
--backend-config="dynamodb_table=$TF_VAR_state_ddb_lock_table"
 
 aws eks --region $TF_VAR_aws_region update-kubeconfig --name $TF_VAR_dev_cluster_name
 
@@ -132,7 +127,6 @@ terraform -chdir=dev apply "devdestroyplan"
 terraform -chdir=prod init -reconfigure -backend-config="key=prod/eks-accelerator-vpc.tfstate" \
 -backend-config="bucket=$TF_VAR_state_s3_bucket" \
 -backend-config="region=$TF_VAR_aws_region" \
--backend-config="dynamodb_table=$TF_VAR_state_ddb_lock_table"
 
 aws eks --region $TF_VAR_aws_region update-kubeconfig --name $TF_VAR_prod_cluster_name
 
@@ -168,7 +162,7 @@ done
 
 aws elbv2 delete-load-balancer --region $TF_VAR_aws_region --load-balancer-arn $LOAD_BALANCER_ARN || true
 
-# Destroy bootstrap Bucket, DynamoDB lock table, Amazon Managed Grafana and Amazon Managed Prometheus
+# Destroy bootstrap Bucket, Amazon Managed Grafana and Amazon Managed Prometheus
 #terraform -chdir=bootstrap destroy -auto-approve
 
 # Cleanup the keycloak and AMG Secrets config if not cleaned

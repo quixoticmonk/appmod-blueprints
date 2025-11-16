@@ -5,7 +5,7 @@ variable "aws_region" {
 }
 
 variable "tfe_project" {
-  description = "Unique project name for terraform lock file"
+  description = "Unique project name for terraform state"
   type        = string
   default = "eks-accelerator"
 }

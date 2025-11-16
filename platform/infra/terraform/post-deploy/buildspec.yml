@@ -21,8 +21,6 @@ phases:
       - sudo apt-get install -y kubectl
       # Get S3 Bucket
       - export TF_VAR_state_s3_bucket=$(aws s3 ls | grep eks-accelerator | awk '{print $3}')
-      # Get DynamoDB Table
-      - export TF_VAR_state_ddb_lock_table=$(aws dynamodb list-tables | jq -r '.TableNames[] | select("eks-accelerator-tf-lock")')
       # Get vpc
       - export TF_VAR_vpc_id=$(aws ec2 describe-vpcs --filters Name=tag:Name,Values="modern-engineering" --query 'Vpcs[*].{VpcId:VpcId,Name:Tags[?Key==`Name`].Value|[0]}' --output text | awk '{print $2}')
       # Get vpc private subnets
